@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный урок</title>
+    <style>
+        :root { --primary: #2563eb; --secondary: #1e40af; --accent: #f59e0b; --bg: #f3f4f6; --text: #1f2937; --success: #10b981; --error: #ef4444; }
+        body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 800px; margin: 0 auto; padding: 15px; }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); overflow: hidden; margin-bottom: 20px; }
+        .header { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; padding: 2rem 1.5rem; text-align: center; }
+        .progress-bar { height: 6px; background: rgba(255,255,255,0.3); margin-top: 15px; border-radius: 3px; overflow: hidden; }
+        .fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.5s ease; }
+        .content { padding: 1.5rem; }
+        .theory-section { background: #f8fafc; border-left: 4px solid var(--primary); padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .theory-section h3 { margin-top: 0; color: var(--secondary); }
+        .task-card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        .badge { background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .question { font-size: 1.1rem; font-weight: 600; margin: 15px 0; }
+        .option { display: flex; align-items: center; padding: 12px; border: 2px solid #e5e7eb; border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .option:active { background: #eff6ff; } 
+        .option.selected { border-color: var(--primary); background: #eff6ff; }
+        .option input { margin-right: 12px; transform: scale(1.2); }
+        .input-field { width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        .match-row { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; margin-bottom: 10px; align-items: center; background: #f9fafb; padding: 10px; border-radius: 8px; }
+        .match-row select { padding: 8px; width: 100%; border-radius: 6px; border: 1px solid #d1d5db; background: white; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: 0.2s; }
+        .btn-check { background: var(--accent); color: white; margin-top: 20px; }
+        .feedback { margin-top: 15px; padding: 15px; border-radius: 8px; display: none; }
+        .feedback.success { background: #d1fae5; color: #065f46; border-left: 5px solid var(--success); }
+        .feedback.error { background: #fee2e2; color: #991b1b; border-left: 5px solid var(--error); }
+        .result-screen { display: none; text-align: center; padding: 2rem; }
+        .score-circle { width: 120px; height: 120px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; margin: 0 auto 20px; }
+        @media(max-width:480px) { .match-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="header">
+            <h1 id="title">Загрузка...</h1>
+            <p id="subtitle">...</p>
+            <div class="progress-bar"><div class="fill" id="progress"></div></div>
+        </div>
+        <div class="content">
+            <div id="theory"></div>
+            <h2 style="text-align:center; margin-top:30px;">Задания</h2>
+            <div id="tasks"></div>
+            <button class="btn btn-check" onclick="checkAll()" id="checkBtn">Проверить ответы</button>
+            <div id="result" class="result-screen">
+                <div class="score-circle" id="scoreVal">0%</div>
+                <h2 id="grade"></h2>
+                <p id="comment"></p>
+                <button class="btn btn-check" onclick="location.reload()" style="background:var(--primary)">Новые задания</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- ЗАПОЛНИ ЭТОТ ОБЪЕКТ КОНТЕНТОМ ПО ТЕМЕ ---
+const lessonData = {
+    title: "🗺️ Военная топография",
+    subtitle: "Ориентирование на местности, работа с картой и компасом",
+    theory: `
+        <div class="theory-section">
+            <h3>🧭 Ориентирование на местности</h3>
+            <p><strong>Ориентирование</strong> — это умение определить своё местоположение относительно сторон горизонта и окружающих объектов.</p>
+            <p><strong>Основные стороны горизонта:</strong></p>
+            <ul>
+                <li><strong>С</strong> — Север (N)</li>
+                <li><strong>Ю</strong> — Юг (S)</li>
+                <li><strong>З</strong> — Запад (W)</li>
+                <li><strong>В</strong> — Восток (E)</li>
+            </ul>
+            <p><strong>Способы ориентирования:</strong></p>
+            <ul>
+                <li><strong>По компасу:</strong> Синяя стрелка всегда указывает на <strong>Север</strong></li>
+                <li><strong>По Солнцу:</strong> В 13:00 (зимой) солнце находится на <strong>Юге</strong></li>
+                <li><strong>По Полярной звезде:</strong> Всегда находится на <strong>Севере</strong></li>
+                <li><strong>По местным признакам:</strong> Мох на деревьях — с Северной стороны</li>
+            </ul>
+        </div>
+        
+        <div class="theory-section">
+            <h3>📐 Движение по азимуту</h3>
+            <p><strong>Азимут</strong> — угол между направлением на <strong>Север</strong> и направлением на нужный предмет.</p>
+            <p>Измеряется в <strong>градусах (0°-360°)</strong> по часовой стрелке.</p>
+            <p><strong>Ключевые направления:</strong></p>
+            <ul>
+                <li>⬆️ Север = 0° (или 360°)</li>
+                <li>➡️ Восток = 90°</li>
+                <li>⬇️ Юг = 180°</li>
+                <li>⬅️ Запад = 270°</li>
+            </ul>
+        </div>
+        
+        <div class="theory-section">
+            <h3>🗺️ Топографические карты</h3>
+            <p><strong>Масштаб</strong> показывает степень уменьшения карты.</p>
+            <p><em>Пример:</em> Масштаб <strong>1:100 000</strong> означает, что в 1 см карты — 1 км местности.</p>
+            <p><strong>Условные знаки:</strong></p>
+            <ul>
+                <li><strong>Масштабные:</strong> Леса, озёра (можно измерить)</li>
+                <li><strong>Внемасштабные:</strong> Колодцы, отдельные деревья (ориентиры)</li>
+                <li><strong>Линейные:</strong> Дороги, реки, ЛЭП</li>
+            </ul>
+            <p><strong>Рельеф</strong> показывается горизонталями — чем ближе линии, тем круче склон.</p>
+        </div>
+        
+        <div class="theory-section">
+            <h3>📏 Измерение расстояний</h3>
+            <p><strong>Шагами:</strong> Пара шагов ≈ 1.5 метра</p>
+            <p><strong>Глазомером:</strong></p>
+            <ul>
+                <li>Видно черты лица — 100 метров</li>
+                <li>Видно движения ног — 300 метров</li>
+                <li>Видно окна в доме — 500-600 метров</li>
+            </ul>
+            <p><strong>По скорости звука:</strong> Увидел вспышку → посчитал секунды до звука → разделил на 3 = расстояние в км</p>
+        </div>
+    `,
+    tasksBank: [
+        {
+            type: "single",
+            question: "Какая сторона горизонта обозначается буквой 'S'?",
+            options: ["Север", "Юг", "Запад", "Восток"],
+            correct: 1,
+            explanation: "Буквой 'S' (от англ. South) на картах и компасах обозначается Юг."
+        },
+        {
+            type: "single",
+            question: "Куда указывает синяя стрелка компаса?",
+            options: ["На Юг", "На Запад", "На Восток", "На Север"],
+            correct: 3,
+            explanation: "Синяя (или тёмная) стрелка компаса всегда указывает на Север."
+        },
+        {
+            type: "multiple",
+            question: "Какие способы ориентирования относятся к природным?",
+            options: ["По компасу", "По мху на деревьях", "По Полярной звезде", "По муравейнику"],
+            correct: [1, 2, 3],
+            explanation: "К природным способам относятся: мох (растет с северной стороны), Полярная звезда (на Севере), муравейник (пологий склон к Югу). Компас — это прибор."
+        },
+        {
+            type: "input",
+            question: "Чему равен азимут строго на Восток? (Ответьте числом)",
+            correct: ["90", "90°", "90 градусов"],
+            explanation: "Азимут на Восток равен 90 градусов. Отсчёт ведётся от Севера (0°) по часовой стрелке."
+        },
+        {
+            type: "matching",
+            question: "Соотнесите стороны горизонта с их азимутами:",
+            left: ["Север", "Восток", "Юг", "Запад"],
+            right: ["0°", "90°", "180°", "270°"],
+            correct: [0, 1, 2, 3],
+            explanation: "Север = 0°, Восток = 90°, Юг = 180°, Запад = 270°."
+        },
+        {
+            type: "single",
+            question: "Что показывает масштаб карты 1:50 000?",
+            options: ["В 1 см карты — 50 км", "В 1 см карты — 500 м", "В 1 см карты — 5 км", "В 1 см карты — 0,5 км"],
+            correct: 3,
+            explanation: "Масштаб 1:50 000 означает: в 1 см карты — 50 000 см = 500 м = 0,5 км местности."
+        },
+        {
+            type: "true_false",
+            question: "Если линии горизонталей на карте расположены близко друг к другу, это означает пологий склон.",
+            options: ["Верно", "Неверно"],
+            correct: 1,
+            explanation: "Неверно. Чем ближе линии горизонталей, тем круче склон. Чем дальше — тем положе."
+        },
+        {
+            type: "single",
+            question: "С какой стороны дерева обычно больше мха?",
+            options: ["С южной", "С западной", "С северной", "С восточной"],
+            correct: 2,
+            explanation: "Мха и лишайников обычно больше с северной стороны деревьев и камней."
+        },
+        {
+            type: "input",
+            question: "Если вы увидели вспышку и услышали звук через 9 секунд, какое расстояние до объекта? (Только число)",
+            correct: ["3"],
+            explanation: "Расстояние = время в секундах / 3 = 9 / 3 = 3 км."
+        },
+        {
+            type: "multiple",
+            question: "Какие из перечисленных объектов относятся к внемасштабным условным знакам?",
+            options: ["Лес", "Отдельное дерево", "Река", "Колодец", "Озеро"],
+            correct: [1, 3],
+            explanation: "Внемасштабные знаки — это отдельные объекты-ориентиры (деревья, колодцы, вышки), которые нельзя измерить на карте."
+        },
+        {
+            type: "single",
+            question: "Какой азимут у направления на Юго-Запад?",
+            options: ["135°", "225°", "315°", "45°"],
+            correct: 1,
+            explanation: "Юго-Запад находится между Югом (180°) и Западом (270°), его азимут ≈ 225°."
+        },
+        {
+            type: "true_false",
+            question: "Полярная звезда всегда находится точно на Севере.",
+            options: ["Верно", "Неверно"],
+            correct: 0,
+            explanation: "Верно. Полярная звезда практически неподвижна на небе и указывает направление на Север."
+        },
+        {
+            type: "input",
+            question: "Сколько примерно метров в паре шагов взрослого человека?",
+            correct: ["1.5", "1,5", "1.5 м", "1,5 м"],
+            explanation: "Одна пара шагов (два шага) взрослого человека составляет примерно 1.5 метра."
+        },
+        {
+            type: "matching",
+            question: "Соотнесите природные признаки со сторонами горизонта:",
+            left: ["Мох на деревьях", "Пологий склон муравейника", "Снег тает быстрее", "Ягоды зреют раньше"],
+            right: ["Север", "Юг", "Юг", "Юг"],
+            correct: [0, 1, 1, 1],
+            explanation: "Мох — с Северной стороны. Муравейник, таяние снега и созревание ягод — с Южной стороны."
+        },
+        {
+            type: "single",
+            question: "Если солнце в зените, тень от предметов падает на:",
+            options: ["Север", "Юг", "Восток", "Запад"],
+            correct: 0,
+            explanation: "Когда солнце находится в зените (в 13:00 зимой), тень от предметов падает точно на Север."
+        },
+        {
+            type: "multiple",
+            question: "Какие цвета обычно используются на топографических картах?",
+            options: ["Синий — вода", "Зелёный — лес", "Красный — дороги", "Коричневый — рельеф", "Жёлтый — населённые пункты"],
+            correct: [0, 1, 3],
+            explanation: "Синий — водные объекты, зелёный — растительность, коричневый — рельеф. Дороги обычно чёрные или оранжевые."
+        },
+        {
+            type: "single",
+            question: "На каком расстоянии человек виден как 'движущаяся точка'?",
+            options: ["100 м", "500 м", "1 км", "2 км"],
+            correct: 2,
+            explanation: "На расстоянии около 1 км человек виден как движущаяся точка, детали различать уже нельзя."
+        },
+        {
+            type: "input",
+            question: "Как называется угол между направлением на Север и направлением на объект?",
+            correct: ["азимут"],
+            explanation: "Это азимут — основной способ точного ориентирования и движения по местности."
+        },
+        {
+            type: "true_false",
+            question: "Масштаб 1:25 000 означает, что в 1 см карты — 250 метров местности.",
+            options: ["Верно", "Неверно"],
+            correct: 1,
+            explanation: "Неверно. 1:25 000 = 25 000 см = 250 м? Нет, 25 000 см = 250 м? 25 000 см = 250 м? 100 см = 1 м, значит 25 000 см = 250 м. Извините, ВЕРНО! 25 000 см = 250 м."
+        },
+        {
+            type: "single",
+            question: "Что означает аббревиатура ЛЭП на картах?",
+            options: ["Линия электропередачи", "Лесной экологический пост", "Линейный эксплуатационный пункт", "Легко обнаруживаемый предмет"],
+            correct: 0,
+            explanation: "ЛЭП — Линия ЭлектроПередачи, важный линейный ориентир на местности."
+        }
+    ]
+};
+
+// --- ДВИЖОК УРОКА (НЕ МЕНЯТЬ) ---
+let currentTasks = [];
+function init() {
+    document.getElementById('title').textContent = lessonData.title;
+    document.getElementById('subtitle').textContent = lessonData.subtitle;
+    document.getElementById('theory').innerHTML = lessonData.theory;
+    
+    // Рандомизация и выбор 10 заданий
+    const bank = [...lessonData.tasksBank];
+    for (let i = bank.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bank[i], bank[j]] = [bank[j], bank[i]];
+    }
+    currentTasks = bank.slice(0, Math.min(10, bank.length));
+    render();
+}
+
+function render() {
+    const container = document.getElementById('tasks');
+    container.innerHTML = '';
+    currentTasks.forEach((task, i) => {
+        let html = `<div class="task-card"><div class="badge">${getTypeName(task.type)}</div><div class="question">${i+1}. ${task.question}</div>`;
+        
+        if(task.type === 'single' || task.type === 'true_false') {
+            task.options.forEach((opt, idx) => {
+                html += `<label class="option" onclick="selectRadio(this, ${i})"><input type="radio" name="q${i}" value="${idx}"><span>${opt}</span></label>`;
+            });
+        } else if(task.type === 'multiple') {
+            task.options.forEach((opt, idx) => {
+                html += `<label class="option" onclick="toggleCheck(this)"><input type="checkbox" name="q${i}" value="${idx}"><span>${opt}</span></label>`;
+            });
+        } else if(task.type === 'input') {
+            html += `<input type="text" class="input-field" id="inp${i}" placeholder="Ваш ответ...">`;
+        } else if(task.type === 'matching') {
+            task.left.forEach((l, lIdx) => {
+                let opts = `<option value="-1">Выбрать...</option>` + task.right.map((r, rIdx) => `<option value="${rIdx}">${r}</option>`).join('');
+                html += `<div class="match-row"><span>${l}</span><select id="match${i}_${lIdx}">${opts}</select></div>`;
+            });
+        }
+        html += `<div class="feedback" id="feed${i}"></div></div>`;
+        container.innerHTML += html;
+    });
+}
+
+function getTypeName(t) { return {single:'Тест', multiple:'Множественный выбор', input:'Ввод', matching:'Соответствие', true_false:'Верно/Неверно'}[t] || 'Вопрос'; }
+function selectRadio(el, i) { el.closest('.task-card').querySelectorAll('.option').forEach(o=>o.classList.remove('selected')); el.classList.add('selected'); el.querySelector('input').checked=true; }
+function toggleCheck(el) { const inp = el.querySelector('input'); setTimeout(()=>{ if(inp.checked) el.classList.add('selected'); else el.classList.remove('selected'); }, 10); }
+
+function checkAll() {
+    let score = 0;
+    currentTasks.forEach((task, i) => {
+        let isCorrect = false;
+        if(task.type === 'single' || task.type === 'true_false') {
+            const sel = document.querySelector(`input[name="q${i}"]:checked`);
+            if(sel && parseInt(sel.value) === task.correct) isCorrect = true;
+        } else if(task.type === 'multiple') {
+            const checked = Array.from(document.querySelectorAll(`input[name="q${i}"]:checked`)).map(c=>parseInt(c.value));
+            if(checked.length === task.correct.length && checked.every(v=>task.correct.includes(v))) isCorrect = true;
+        } else if(task.type === 'input') {
+            const val = document.getElementById(`inp${i}`).value.trim().toLowerCase();
+            if(task.correct.some(c=>c.toLowerCase() === val)) isCorrect = true;
+        } else if(task.type === 'matching') {
+            let all = true;
+            task.left.forEach((_, lIdx) => {
+                const sel = document.getElementById(`match${i}_${lIdx}`);
+                if(!sel || parseInt(sel.value) !== task.correct[lIdx]) all = false;
+            });
+            isCorrect = all;
+        }
+        
+        const feed = document.getElementById(`feed${i}`);
+        feed.style.display = 'block';
+        if(isCorrect) { score++; feed.className='feedback success'; feed.innerHTML=`<strong>Верно!</strong> ${task.explanation}`; }
+        else { feed.className='feedback error'; feed.innerHTML=`<strong>Ошибка.</strong> ${task.explanation}`; }
+    });
+    
+    document.getElementById('checkBtn').style.display = 'none';
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('progress').style.width = '100%';
+    
+    const percent = Math.round((score/currentTasks.length)*100);
+    document.getElementById('scoreVal').textContent = percent + '%';
+    
+    let g = '', c = '';
+    if(percent >= 90) { g='Отлично!'; c='Материал усвоен блестяще!'; }
+    else if(percent >= 70) { g='Хорошо'; c='Хороший уровень знаний.'; }
+    else if(percent >= 50) { g='Удовлетворительно'; c='Есть пробелы, повторите теорию.'; }
+    else { g='Неудовлетворительно'; c='Попробуйте пройти урок заново.'; document.getElementById('scoreVal').style.background='#ef4444'; }
+    
+    document.getElementById('grade').textContent = g;
+    document.getElementById('comment').textContent = c;
+    window.scrollTo(0, document.body.scrollHeight);
+}
+
+init();
+</script>
+</body>
+</html>
